@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Índice HASH Estático - Projeto 1</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #0056b3;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .section {
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        label {
+            font-weight: bold;
+            min-width: 150px;
+        }
+        input[type="text"], input[type="number"] {
+            flex-grow: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .output-box {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 4px;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: auto;
+        }
+        .page-display {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        .page-content {
+            width: 48%;
+        }
+        .stats-display {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .stats-display p {
+            margin: 5px 0;
+        }
+        .stat-item {
+            background: #e9f5ff;
+            padding: 15px;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        .loading-spinner {
+            display: none;
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #007bff;
+            animation: spin 1s ease infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Implementação de Índice HASH Estático</h1>
+        <div class="section">
+            <h2>Dados e Parâmetros</h2>
+            <div class="form-group">
+                <label for="pageSizeInput">Tamanho da Página (Linhas):</label>
+                <input type="number" id="pageSizeInput" value="1000" min="1" placeholder="Ex: 1000">
+            </div>
+            <p id="totalWordsInfo">Carregando dados...</p>
+        </div>
+
+        <div class="section">
+            <h2>Ações</h2>
+            <div style="display: flex; align-items: center;">
+                <button id="buildIndexButton" disabled>Construir Índice (e calcular estatísticas)</button>
+                <div id="loadingSpinner" class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Busca por Chave</h2>
+            <div class="form-group">
+                <label for="searchKeyInput">Chave de Busca:</label>
+                <input type="text" id="searchKeyInput" placeholder="Digite a chave de busca (ex: 'apple')">
+            </div>
+            <button id="indexSearchButton" disabled>Busca com Índice</button>
+            <button id="tableScanButton" disabled>Table Scan</button>
+        </div>
+
+        <div class="section">
+            <h2>Visualização de Páginas</h2>
+            <div class="page-display">
+                <div class="page-content">
+                    <h3>Primeira Página</h3>
+                    <div id="firstPageOutput" class="output-box"></div>
+                </div>
+                <div class="page-content">
+                    <h3>Última Página</h3>
+                    <div id="lastPageOutput" class="output-box"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Resultados e Estatísticas</h2>
+            <div class="stats-display">
+                <div class="stat-item">
+                    <h4>Estatísticas da Construção do Índice</h4>
+                    <p>Total de Palavras: <span id="totalWords">N/A</span></p>
+                    <p>Tamanho da Página: <span id="pageSize">N/A</span></p>
+                    <p>Total de Páginas: <span id="totalPages">N/A</span></p>
+                    <p>Total de Buckets: <span id="totalBuckets">N/A</span></p>
+                    <p>Taxa de Colisões: <span id="collisionRate">N/A</span></p>
+                    <p>Taxa de Overflows: <span id="overflowRate">N/A</span></p>
+                </div>
+                <div class="stat-item">
+                    <h4>Resultados da Busca</h4>
+                    <p>Chave Buscada: <span id="searchResultKey">N/A</span></p>
+                    <p>Busca com Índice: <span id="indexSearchResult">N/A</span></p>
+                    <p>Custo (Acessos a disco): <span id="indexSearchCost">N/A</span></p>
+                    <p>Table Scan: <span id="tableScanResult">N/A</span></p>
+                    <p>Custo (Páginas lidas): <span id="tableScanCost">N/A</span></p>
+                    <p>Diferença de Tempo (ms): <span id="timeDifference">N/A</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // --- Estruturas de Dados e Variáveis Globais ---
+        let table = [];
+        let pages = [];
+        let buckets = [];
+        let count_colisons = 0;
+        let count_overflows = 0;
+        let nb_buckets = 0;
+        
+        // --- Definições de Tipos (Transpilado de TypeScript) ---
+        class Bucket {
+            constructor(id, maxSize) {
+                this.id = id;
+                this.pages = [];
+                this.maxSize = maxSize;
+                this.overflow = undefined;
+            }
+        }
+
+        // --- Funções Auxiliares (Transpilado de TypeScript) ---
+
+        // Função para obter dados de um arquivo de texto
+        async function getData() {
+            try {
+                // CORREÇÃO: Caminho do arquivo foi alterado para ser relativo
+                const response = await fetch("assets/words.txt");
+                const text = await response.text();
+                return text.split('\n').filter(line => line.trim() !== '');
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                alert("Erro ao carregar o arquivo de palavras. Certifique-se de que o arquivo 'words.txt' está na pasta 'assets'.");
+                return [];
+            }
+        }
+
+        function hashf(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0;
+            }
+            return Math.abs(hash % nb_buckets);
+        }
+        
+        function addColision() {
+            count_colisons++;
+        }
+
+        function addOverflowCount() {
+            count_overflows++;
+        }
+
+        function addToBucket(hash, name, pageIndex) {
+            let currentBucket = buckets[hash];
+            if (!currentBucket) {
+                currentBucket = new Bucket(hash, parseInt(pageSizeInput.value));
+                buckets[hash] = currentBucket;
+            }
+            
+            let existingLine = currentBucket.pages.some(p => p.lines.some(l => l.name === name));
+            if (existingLine) {
+                return;
+            }
+
+            let lastPageInBucket = currentBucket.pages[currentBucket.pages.length - 1];
+
+            if (!lastPageInBucket || lastPageInBucket.lines.length >= currentBucket.maxSize) {
+                if (currentBucket.pages.length > 0) {
+                    addColision();
+                }
+
+                if (currentBucket.pages.length > 0 && lastPageInBucket.lines.length >= currentBucket.maxSize) {
+                    addOverflowCount();
+                }
+
+                const newPage = { pageId: pageIndex, lines: [] };
+                currentBucket.pages.push(newPage);
+                lastPageInBucket = newPage;
+            }
+
+            lastPageInBucket.lines.push({ name: name, page: pageIndex });
+        }
+        
+        // --- Funções Principais ---
+
+        function setPagesAndBuckets(limitPerPage) {
+            pages.length = 0;
+            buckets.length = 0;
+            count_colisons = 0;
+            count_overflows = 0;
+            nb_buckets = Math.ceil(table.length / limitPerPage);
+
+            const totalPages = Math.ceil(table.length / limitPerPage);
+            pages = new Array(totalPages).fill(null);
+
+            for (let i = 0; i < table.length; i++) {
+                const element = table[i];
+                const pageIndex = Math.floor(i / limitPerPage);
+                
+                if (!pages[pageIndex]) {
+                    pages[pageIndex] = {
+                        id: pageIndex,
+                        lines: [],
+                    };
+                }
+                
+                pages[pageIndex].lines.push(element);
+                
+                const hash = hashf(element.name);
+                addToBucket(hash, element.name, pageIndex);
+            }
+        }
+
+        function tablescan(key) {
+            const startTime = performance.now();
+            let pageAccesses = 0;
+            let result = null;
+            let foundPage = -1;
+
+            for (const page of pages) {
+                pageAccesses++;
+                for (const line of page.lines) {
+                    if (line.name === key) {
+                        result = line.name;
+                        foundPage = page.id;
+                        break;
+                    }
+                }
+                if (result) {
+                    break;
+                }
+            }
+            const endTime = performance.now();
+            const timeElapsed = endTime - startTime;
+            
+            return {
+                result: result,
+                cost: pageAccesses,
+                time: timeElapsed,
+                pageFound: foundPage
+            };
+        }
+        
+        function indexSearch(key) {
+            const startTime = performance.now();
+            let pageAccesses = 0;
+            let result = null;
+            let foundPage = -1;
+            
+            const hash = hashf(key);
+            let currentBucket = buckets[hash];
+
+            if (currentBucket) {
+                pageAccesses++;
+                for (const pageEntry of currentBucket.pages) {
+                    pageAccesses++;
+                    const pageLines = pages[pageEntry.pageId].lines;
+                    
+                    for (const line of pageLines) {
+                        if (line.name === key) {
+                            result = line.name;
+                            foundPage = pageEntry.pageId;
+                            break;
+                        }
+                    }
+                    if (result) {
+                        break;
+                    }
+                }
+            }
+
+            const endTime = performance.now();
+            const timeElapsed = endTime - startTime;
+            
+            return {
+                result: result,
+                cost: pageAccesses,
+                time: timeElapsed,
+                pageFound: foundPage
+            };
+        }
+
+        // --- Lógica de Eventos e Inicialização ---
+        const buildIndexButton = document.getElementById('buildIndexButton');
+        const indexSearchButton = document.getElementById('indexSearchButton');
+        const tableScanButton = document.getElementById('tableScanButton');
+        const pageSizeInput = document.getElementById('pageSizeInput');
+        const searchKeyInput = document.getElementById('searchKeyInput');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+
+        window.onload = async () => {
+            document.getElementById("totalWordsInfo").innerText = "Carregando dados, por favor aguarde...";
+            const words = await getData();
+            if (words.length > 0) {
+                table = words.map(word => ({ name: word }));
+                document.getElementById("totalWordsInfo").innerText = `Total de Palavras carregadas: ${table.length}`;
+                buildIndexButton.disabled = false;
+            } else {
+                document.getElementById("totalWordsInfo").innerText = "Falha ao carregar as palavras.";
+            }
+        };
+
+        buildIndexButton.addEventListener('click', () => {
+            const limitPerPage = parseInt(pageSizeInput.value);
+            if (isNaN(limitPerPage) || limitPerPage <= 0) {
+                alert('Por favor, insira um tamanho de página válido.');
+                return;
+            }
+            
+            loadingSpinner.style.display = 'block';
+            buildIndexButton.disabled = true;
+            
+            setTimeout(() => {
+                setPagesAndBuckets(limitPerPage);
+            
+                document.getElementById("totalWords").innerText = table.length;
+                document.getElementById("pageSize").innerText = limitPerPage;
+                document.getElementById("totalPages").innerText = pages.length;
+                document.getElementById("totalBuckets").innerText = buckets.length;
+                document.getElementById("collisionRate").innerText = `${(count_colisons / table.length * 100).toFixed(2)}%`;
+                document.getElementById("overflowRate").innerText = `${(count_overflows / table.length * 100).toFixed(2)}%`;
+
+                document.getElementById("firstPageOutput").innerText = `Página ${pages[0].id}\nConteúdo:\n${JSON.stringify(pages[0].lines.slice(0, 10), null, 2)}...`;
+                document.getElementById("lastPageOutput").innerText = `Página ${pages[pages.length - 1].id}\nConteúdo:\n${JSON.stringify(pages[pages.length - 1].lines.slice(0, 10), null, 2)}...`;
+
+                indexSearchButton.disabled = false;
+                tableScanButton.disabled = false;
+                loadingSpinner.style.display = 'none';
+                buildIndexButton.disabled = false;
+                alert('Índice HASH construído com sucesso!');
+            }, 10);
+        });
+
+        indexSearchButton.addEventListener('click', () => {
+            const searchKey = searchKeyInput.value.trim();
+            if (!searchKey) {
+                alert('Por favor, insira uma chave de busca.');
+                return;
+            }
+            
+            const indexResult = indexSearch(searchKey);
+            const tableScanResult = tablescan(searchKey);
+            
+            document.getElementById("indexSearchResult").innerText = indexResult.result ? `Encontrado (Página ${indexResult.pageFound})` : 'Não encontrado';
+            document.getElementById("indexSearchCost").innerText = indexResult.cost;
+            document.getElementById("tableScanResult").innerText = tableScanResult.result ? `Encontrado (Página ${tableScanResult.pageFound})` : 'Não encontrado';
+            document.getElementById("tableScanCost").innerText = tableScanResult.cost;
+            document.getElementById("timeDifference").innerText = Math.abs(indexResult.time - tableScanResult.time).toFixed(2);
+            document.getElementById("searchResultKey").innerText = searchKey;
+        });
+
+        tableScanButton.addEventListener('click', () => {
+            const searchKey = searchKeyInput.value.trim();
+            if (!searchKey) {
+                alert('Por favor, insira uma chave de busca.');
+                return;
+            }
+
+            const tableScanResult = tablescan(searchKey);
+            const indexResult = indexSearch(searchKey);
+
+            document.getElementById("tableScanResult").innerText = tableScanResult.result ? `Encontrado (Página ${tableScanResult.pageFound})` : 'Não encontrado';
+            document.getElementById("tableScanCost").innerText = tableScanResult.cost;
+            document.getElementById("indexSearchResult").innerText = indexResult.result ? `Encontrado (Página ${indexResult.pageFound})` : 'Não encontrado';
+            document.getElementById("indexSearchCost").innerText = indexResult.cost;
+            document.getElementById("timeDifference").innerText = Math.abs(tableScanResult.time - indexResult.time).toFixed(2);
+            document.getElementById("searchResultKey").innerText = searchKey;
+        });
+    </script>
+</body>
+</html>
