@@ -28,6 +28,6 @@
     "forceConsistentCasingInFileNames": true
   },
   "dependencies": {
-    "tsx": "^4.20.5"
+    "tsx": "^4.22.4"
   }
 }
